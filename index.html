@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Моё расписание</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#000;--card:#111113;--card2:#1c1c1e;--text:#fff;--muted:#8e8e93;--blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--line:#2c2c2e;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+#app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:0 0 2px;letter-spacing:-.5px}
+h2{margin:0 0 12px;font-size:22px}
+.sub{color:var(--muted);font-size:15px;margin-bottom:18px}
+.sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:22px 2px 10px}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin:10px 2px}
+.hero{background:linear-gradient(135deg,#0a84ff,#5e5ce6);border-radius:22px;padding:18px;margin-bottom:18px}
+.hero small{opacity:.85;font-size:13px}
+.hero .big{font-size:34px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.hero .name{font-size:15px;margin-top:2px;opacity:.95}
+.card{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:8px}
+.num{width:38px;height:38px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.t{font-size:17px;font-weight:600}
+.time{color:var(--muted);font-size:14px;margin-top:2px;line-height:1.4}
+.tag{font-size:11px;font-weight:700;color:var(--orange);border:1px solid var(--orange);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.card.now{background:rgba(10,132,255,.15);border-color:var(--blue)}
+.card.now .num{background:var(--blue)}
+.card.next{border-color:var(--green)}
+.card.next .num{background:var(--green);color:#000}
+.card.past{opacity:.45}
+.badge{margin-left:auto;font-size:11px;font-weight:700;padding:4px 8px;border-radius:99px;background:var(--blue);flex:none}
+.card.next .badge{background:var(--green);color:#000}
+.brk{color:var(--muted);font-size:12px;text-align:center;margin:-2px 0 6px}
+.chips{display:flex;gap:6px;margin-bottom:16px}
+.chip{flex:1;padding:10px 0;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-align:center;font-weight:600;font-size:14px}
+.chip.on{background:var(--text);color:#000;border-color:var(--text)}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 16px;text-align:center;color:var(--muted);line-height:1.6}
+.btn{background:var(--blue);border-radius:14px;padding:14px;text-align:center;font-weight:600;margin:10px 0;flex:1}
+.btn.red{background:var(--red)}
+.btn.ghost{background:var(--card2);color:var(--muted)}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+.sw{width:51px;height:31px;border-radius:99px;background:#39393d;position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--green)}
+.sw.on::after{left:22px}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);flex:none;display:flex;align-items:center;justify-content:center;color:transparent;font-size:16px;font-weight:700}
+.card.done .chk{background:var(--green);border-color:var(--green);color:#000}
+.card.done .t{text-decoration:line-through;color:var(--muted)}
+.due{font-size:13px;color:var(--blue);margin-top:4px}
+.due.late{color:var(--red)}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 2px 6px}
+input,select,textarea{width:100%;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;outline:none}
+textarea{min-height:80px;resize:vertical}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:#1c1c1e;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:92vh;overflow:auto;animation:up .25s ease}
+.sheet .btn.ghost{background:var(--card)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:#2c2c2e;padding:10px 16px;border-radius:99px;font-size:14px;z-index:99}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(17,17,19,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10}
+.tab{flex:1;text-align:center;color:var(--muted);font-size:11px;padding:4px 0}
+.tab span{display:block;font-size:22px;margin-bottom:2px}
+.tab.on{color:var(--blue)}
+.fade{animation:f .3s ease}
+@keyframes f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty">Загрузка…</div></div>
+<div class="tabs">
+  <div class="tab" data-t="today" onclick="go('today')"><span>🏠</span>Сегодня</div>
+  <div class="tab" data-t="week" onclick="go('week')"><span>📅</span>Неделя</div>
+  <div class="tab" data-t="hw" onclick="go('hw')"><span>📝</span>Задания</div>
+  <div class="tab" data-t="set" onclick="go('set')"><span>⚙️</span>Настройки</div>
+</div>
+<script>
+const API = "https://piadnwojprxdxdjrghod.supabase.co/functions/v1/api";
+const tg = window.Telegram && window.Telegram.WebApp;
+try { tg.ready(); tg.expand(); tg.setHeaderColor("#000000"); tg.setBackgroundColor("#000000"); } catch (e) {}
+
+const DD = ["","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+const SH = ["","Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+const MN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+let S = null, tab = "today", selDay = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = x => String(x).padStart(2, "0");
+function now() { return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Yekaterinburg" })); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function mins(t) { const p = String(t).split(":"); return +p[0] * 60 + +p[1]; }
+function fmt(sec) {
+  if (sec < 0) sec = 0;
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : pad(m) + ":" + pad(s);
+}
+function toast(m) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = m;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+async function api(action, data) {
+  const r = await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ initData: tg.initData, action: action, data: data || {} })
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+async function act(a, d) {
+  try { S = await api(a, d); closeM(); render(false); }
+  catch (e) { toast("Не удалось сохранить"); }
+}
+
+function dayList(d) {
+  return S.lessons.filter(l => l.weekday === d).map(l => ({
+    id: l.id, kind: l.kind, n: l.lesson_number, t: l.title,
+    s: mins(l.start_time), e: mins(l.end_time),
+    ss: String(l.start_time).slice(0, 5), es: String(l.end_time).slice(0, 5)
+  })).sort((a, b) => a.s - b.s);
+}
+function nextDay(wd) {
+  for (let k = 1; k <= 7; k++) { const c = ((wd - 1 + k) % 7) + 1; if (dayList(c).length) return c; }
+  return 0;
+}
+
+function cards(list, cur, curI, nextI, usePast) {
+  let h = "";
+  list.forEach((l, i) => {
+    const gap = i > 0 ? l.s - list[i - 1].e : 0;
+    if (i > 0 && gap > 0 && gap <= 60 && l.kind === list[i - 1].kind) h += `<div class="brk">перемена ${gap} мин</div>`;
+    let c = "card", b = "";
+    if (i === curI) { c += " now"; b = '<div class="badge">СЕЙЧАС</div>'; }
+    else if (i === nextI) { c += " next"; b = '<div class="badge">ДАЛЕЕ</div>'; }
+    else if (usePast && l.e <= cur) c += " past";
+    const num = l.kind === "sport" ? "🏃" : (l.n || "•");
+    const tag = l.kind === "sport" ? '<span class="tag">спорт</span>' : "";
+    h += `<div class="${c}"><div class="num">${num}</div><div><div class="t">${esc(l.t)}${tag}</div><div class="time">${l.ss} – ${l.es}</div></div>${b}</div>`;
+  });
+  return h;
+}
+
+function today() {
+  const d = now(), wd = d.getDay() || 7;
+  const cur = d.getHours() * 60 + d.getMinutes(), sec = cur * 60 + d.getSeconds();
+  let html = `<h1>Сегодня</h1><div class="sub">${DD[wd]}, ${d.getDate()} ${MN[d.getMonth()]}</div>`;
+  const list = dayList(wd);
+  const nd = nextDay(wd);
+  const nextTxt = nd ? `Следующее занятие — ${DD[nd].toLowerCase()}, ${dayList(nd)[0].ss}` : "Добавьте занятия в настройках";
+  if (!list.length) {
+    return html + `<div class="hero"><small>Сегодня занятий нет</small><div class="name">${nextTxt}</div></div>`;
+  }
+  let curI = -1, nextI = -1;
+  list.forEach((l, i) => {
+    if (cur >= l.s && cur < l.e) curI = i;
+    else if (l.s > cur && nextI < 0) nextI = i;
+  });
+  if (curI >= 0) {
+    const l = list[curI];
+    html += `<div class="hero"><small>Идёт занятие</small><div class="name">${esc(l.t)}</div><div class="big">${fmt(l.e * 60 - sec)}</div><small>до конца</small></div>`;
+  } else if (nextI >= 0) {
+    const l = list[nextI];
+    html += `<div class="hero"><small>До следующего занятия</small><div class="name">${esc(l.t)} · начало в ${l.ss}</div><div class="big">${fmt(l.s * 60 - sec)}</div></div>`;
+  } else {
+    html += `<div class="hero"><small>Занятия на сегодня закончились</small><div class="name">${nextTxt}</div></div>`;
+  }
+  return html + cards(list, cur, curI, nextI, true);
+}
+
+function week() {
+  const wd = now().getDay() || 7;
+  if (selDay === null) selDay = wd;
+  let html = '<h1>Неделя</h1><div class="sub">Всё расписание по дням</div><div class="chips">';
+  for (let i = 1; i <= 7; i++) html += `<div class="chip${i === selDay ? " on" : ""}" onclick="pick(${i})">${SH[i]}</div>`;
+  html += "</div>";
+  const list = dayList(selDay);
+  html += `<div class="sub" style="margin-top:-6px">${DD[selDay]} · занятий: ${list.length}</div>`;
+  if (!list.length) return html + '<div class="empty">В этот день занятий нет</div>';
+  return html + cards(list, 0, -1, -1, false);
+}
+
+function fmtDate(s) { if (!s) return ""; const p = String(s).split("-"); return p[2] + "." + p[1]; }
+function hw() {
+  const t = ymd(now());
+  const open = S.homework.filter(h => !h.done).length;
+  let html = `<h1>Задания</h1><div class="sub">Невыполненных: ${open}</div><div class="btn" onclick="hwEdit(null)">+ Добавить задание</div>`;
+  if (!S.homework.length) return html + '<div class="empty">📝<br>Заданий пока нет</div>';
+  S.homework.forEach(h => {
+    const late = !h.done && h.due_date && h.due_date < t;
+    const due = h.due_date ? `<div class="due${late ? " late" : ""}">до ${fmtDate(h.due_date)}${late ? " · просрочено" : ""}</div>` : "";
+    const desc = h.description ? `<div class="time">${esc(h.description)}</div>` : "";
+    html += `<div class="card${h.done ? " done" : ""}"><div class="chk" onclick="hwToggle('${h.id}')">✓</div><div style="flex:1;min-width:0" onclick="hwEdit('${h.id}')"><div class="t">${esc(h.subject)}</div>${desc}${due}</div></div>`;
+  });
+  return html;
+}
+
+function settings() {
+  const u = S.user, rm = u.remind_minutes || [];
+  let h = `<h1>Настройки</h1><div class="sub">Уведомления и расписание</div>
+  <div class="sec">Уведомления</div>
+  <div class="card"><div style="flex:1"><div class="t">Напоминания о занятиях</div><div class="time">Сообщения от бота в Telegram</div></div><div class="sw${u.notifications_enabled ? " on" : ""}" onclick="togNotif()"></div></div>
+  <div class="time" style="margin:10px 2px 8px">Напоминать за:</div><div class="chips">`;
+  [5, 15, 30, 60].forEach(m => { h += `<div class="chip${rm.includes(m) ? " on" : ""}" onclick="togMin(${m})">${m} мин</div>`; });
+  h += `</div><div class="note">Отправку напоминаний подключим на следующем этапе. Часовой пояс: Екатеринбург (UTC+5).</div>
+  <div class="sec">Моё расписание</div><div class="btn" onclick="lsEdit(null)">+ Добавить занятие</div>`;
+  for (let d = 1; d <= 7; d++) {
+    const L = dayList(d);
+    if (!L.length) continue;
+    h += `<div class="time" style="margin:14px 2px 6px">${DD[d]}</div>`;
+    L.forEach(l => {
+      const num = l.kind === "sport" ? "🏃" : (l.n || "•");
+      h += `<div class="card" onclick="lsEdit('${l.id}')"><div class="num">${num}</div><div><div class="t">${esc(l.t)}</div><div class="time">${l.ss} – ${l.es}</div></div><div style="margin-left:auto;color:var(--muted)">›</div></div>`;
+    });
+  }
+  return h;
+}
+
+function togNotif() { act("settings", { notifications_enabled: !S.user.notifications_enabled }); }
+function togMin(m) {
+  const a = (S.user.remind_minutes || []).slice(), i = a.indexOf(m);
+  if (i >= 0) { if (a.length === 1) return toast("Выберите хотя бы один вариант"); a.splice(i, 1); }
+  else a.push(m);
+  act("settings", { remind_minutes: a.sort((x, y) => x - y) });
+}
+
+function modal(html) {
+  closeM();
+  const m = document.createElement("div");
+  m.className = "ov"; m.id = "ov";
+  m.innerHTML = '<div class="sheet">' + html + "</div>";
+  m.addEventListener("click", e => { if (e.target === m) closeM(); });
+  document.body.appendChild(m);
+}
+function closeM() { const m = $("ov"); if (m) m.remove(); }
+function ask(msg, fn) {
+  try { tg.showConfirm(msg, ok => { if (ok) fn(); }); } catch (e) { fn(); }
+}
+
+function subjects() {
+  const s = [];
+  S.lessons.forEach(l => { if (l.kind === "school" && s.indexOf(l.title) < 0) s.push(l.title); });
+  return s;
+}
+function hwEdit(id) {
+  const h = id ? S.homework.find(x => x.id === id) : null;
+  const opts = subjects().map(s => `<option value="${esc(s)}">`).join("");
+  modal(`<h2>${h ? "Изменить задание" : "Новое задание"}</h2>
+  <label>Предмет</label><input id="f1" list="subj" placeholder="Например, Математика" value="${esc(h ? h.subject : "")}"><datalist id="subj">${opts}</datalist>
+  <label>Описание</label><textarea id="f2" placeholder="Что нужно сделать">${esc(h ? h.description : "")}</textarea>
+  <label>Выполнить до</label><input id="f3" type="date" value="${h && h.due_date ? h.due_date : ""}">
+  <div class="row2"><div class="btn" onclick="hwSave(${id ? `'${id}'` : "null"})">Сохранить</div>${h ? `<div class="btn red" onclick="hwDel('${id}')">Удалить</div>` : ""}</div>
+  <div class="btn ghost" onclick="closeM()">Отмена</div>`);
+}
+function hwSave(id) {
+  const subject = $("f1").value.trim();
+  if (!subject) return toast("Введите предмет");
+  const old = id ? S.homework.find(x => x.id === id) : null;
+  act("hw_save", { id: id, subject: subject, description: $("f2").value.trim(), due_date: $("f3").value || null, done: old ? old.done : false });
+}
+function hwToggle(id) {
+  const h = S.homework.find(x => x.id === id);
+  if (h) act("hw_save", { id: h.id, subject: h.subject, description: h.description, due_date: h.due_date, done: !h.done });
+}
+function hwDel(id) { ask("Удалить задание?", () => act("hw_delete", { id: id })); }
+
+function lsEdit(id) {
+  const l = id ? S.lessons.find(x => x.id === id) : null;
+  const day = l ? l.weekday : (tab === "week" && selDay ? selDay : 1);
+  let opts = "";
+  for (let d = 1; d <= 7; d++) opts += `<option value="${d}"${d === day ? " selected" : ""}>${DD[d]}</option>`;
+  const sport = l && l.kind === "sport";
+  modal(`<h2>${l ? "Изменить занятие" : "Новое занятие"}</h2>
+  <label>Тип</label><select id="g1"><option value="school"${sport ? "" : " selected"}>Школа</option><option value="sport"${sport ? " selected" : ""}>Спорт</option></select>
+  <label>День недели</label><select id="g2">${opts}</select>
+  <label>Название</label><input id="g3" placeholder="Например, Математика" value="${esc(l ? l.title : "")}">
+  <div class="row2"><div><label>Начало</label><input id="g4" type="time" value="${l ? String(l.start_time).slice(0, 5) : ""}"></div><div><label>Конец</label><input id="g5" type="time" value="${l ? String(l.end_time).slice(0, 5) : ""}"></div></div>
+  <label>Номер урока (необязательно)</label><input id="g6" type="number" inputmode="numeric" value="${l && l.lesson_number ? l.lesson_number : ""}">
+  <div class="row2"><div class="btn" onclick="lsSave(${id ? `'${id}'` : "null"})">Сохранить</div>${l ? `<div class="btn red" onclick="lsDel('${id}')">Удалить</div>` : ""}</div>
+  <div class="btn ghost" onclick="closeM()">Отмена</div>`);
+}
+function lsSave(id) {
+  const t = $("g3").value.trim(), s = $("g4").value, e = $("g5").value;
+  if (!t) return toast("Введите название");
+  if (!s || !e) return toast("Укажите время");
+  if (mins(e) <= mins(s)) return toast("Конец должен быть позже начала");
+  act("lesson_save", { id: id, kind: $("g1").value, weekday: +$("g2").value, title: t, start_time: s, end_time: e, lesson_number: $("g6").value || null });
+}
+function lsDel(id) { ask("Удалить занятие?", () => act("lesson_delete", { id: id })); }
+
+function render(fade) {
+  if (!S) return;
+  const y = window.scrollY;
+  const h = tab === "today" ? today() : tab === "week" ? week() : tab === "hw" ? hw() : settings();
+  $("app").innerHTML = `<div class="${fade ? "fade" : ""}">${h}</div>`;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.t === tab));
+  if (!fade) window.scrollTo(0, y);
+}
+function go(t) { if (!S) return; tab = t; render(true); window.scrollTo(0, 0); }
+function pick(d) { selDay = d; render(false); }
+
+async function boot() {
+  if (!tg || !tg.initData) {
+    $("app").innerHTML = '<div class="empty">Откройте приложение через Telegram-бота<br>«Моё расписание»</div>';
+    return;
+  }
+  try { S = await api("init", {}); render(true); }
+  catch (e) { $("app").innerHTML = '<div class="empty">Не удалось загрузить данные.<br>Проверьте интернет и откройте приложение заново.</div>'; }
+}
+boot();
+setInterval(() => { if (S && tab === "today" && !$("ov")) render(false); }, 1000);
+</script>
+</body>
+</html>
